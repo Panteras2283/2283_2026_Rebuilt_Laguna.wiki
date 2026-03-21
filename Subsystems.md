@@ -1,5 +1,3 @@
-# Subsystems
-
 * **CommandSwerveDrivetrain.java**: This wraps the baseline CTRE `SwerveDrivetrain` into a WPILib Subsystem so it can be utilized natively in command-based structures. It configures PathPlanner’s `AutoBuilder` using a `PPHolonomicDriveController` (with PID gains of 3.0 for translation and 2.0 for rotation) to handle autonomous trajectories, and exposes methods for injecting vision measurements.
 * **Intake.java**: Manages the deployment and intake of game pieces. It operates two TalonFX motors for pivot articulation using a `MotionMagicVoltage` control request (with strict PID and stator limits) to accurately raise/lower the mechanism, and a single TalonFX feeder motor running on a `VelocityVoltage` request to draw pieces in.
 * **Kicker.java**: A straightforward subsystem containing a single TalonFX motor that forcefully pushes game pieces upward from the spindexer into the shooter flywheels when commanded.
