@@ -5,9 +5,53 @@
 * **Shooter.java**: Controls the dual opposed TalonFX flywheels (Left and Right). It enforces strict speed setpoints using `VelocityVoltage` loops and evaluates readiness (`isReadyToFire()`) by verifying if the active RPM is within a tight 15% tolerance of the target RPM. 
 * **Spindexer.java**: A revolving piece-indexer powered by a REV SparkFlex utilizing closed-loop velocity configurations. Crucially, it monitors its output current and velocity natively to detect jams; if it exceeds 200 Amps while moving under 20 RPM, it trips a `jammed` boolean.
 * **Superstructure.java**: The master state machine combining odometry tracking and multi-subsystem coordination to safely execute shots. 
-  * **State Determination Logic**: In `runStateMachine()`, it continuously evaluates driver/operator requests (`wantsShoot`, `wantsIDLE`, `wantsUnjam`) alongside hardware telemetry (specifically `spindexer.jammed`) to select the active state.
+  * **State Determination Logic**: In `runStateMachine()`, it continuously evaluates driver/operator requests alongside hardware telemetry to select the active state. Notice the automatic unjamming override if the spindexer jams while attempting to shoot:
+    ```java
+    public void runStateMachine() {
+      States state = States.OFF;
+      if(wantsShoot && spindexer.jammed && !autoUnjamming){
+        autoUnjamming = true;
+        unjamTimer.restart();
+      }
+      if(autoUnjamming && unjamTimer.hasElapsed(0.3)){
+        autoUnjamming = false;
+        unjamTimer.stop();
+      }
+      if(wantsUnjam || autoUnjamming){
+        state = States.UNJAM;
+      } else if(wantsShoot){
+        state = States.SHOOTING;
+      } else if(wantsIDLE){
+        state = States.IDLE;
+      } else {
+        state = States.OFF;
+      }
+      // ...
+    }
+    ```
   * **OFF (`handleOFF`)**: The default safe state. It zeroes the turret angle, commands the shooter, kicker, and spindexer to 0 output, resets various tracking booleans, and sets LEDs to Alliance Default.
   * **IDLE (`handleIDLE`)**: Prepares the robot for a sudden shot. It continuously calculates the aiming solution and tracks the target with the turret, but leaves the flywheels, kicker, and spindexer off to save power. It updates LEDs to the Idle preset.
-  * **SHOOTING (`handleSHOOTING`)**: The active firing state. It calculates the moving aiming solution and adjusts the turret (allowing manual operator offset adjustments). It revs the flywheels to the target RPM mapped from the effective distance. Crucially, it manages the firing interlock: it checks if the turret is locked (`getErrorDegrees() < 2.0` degrees) and if the flywheels have successfully spun up (`hasSpunUp`). Only when both conditions are met (`locked`) will it command the kicker to 0.85 power and the spindexer to spin CW to feed game pieces into the flywheels, simultaneously setting LEDs to RTF (Ready To Fire).
-  * **UNJAM (`handleUNJAM`)**: Handles game piece blockages. If the spindexer detects a jam while the robot is attempting to shoot, the state machine automatically intercepts and forces an `autoUnjamming` override for 0.3 seconds. This state can also be triggered manually via the `wantsUnjam` flag. It immediately stops the shooter and kicker, runs the spindexer in reverse (CCW), and triggers the Antijam LED preset.
+  * **SHOOTING (`handleSHOOTING`)**: The active firing state. It calculates the moving aiming solution and adjusts the turret. It revs the flywheels to the target RPM mapped from the effective distance. Crucially, it manages the firing interlock:
+    ```java
+    boolean shooterReady = shooter.isReadyToFire();
+    boolean turretLocked = Math.abs(getErrorDegrees()) < 2.0;
+
+    if (shooterReady) {
+        hasSpunUp = true;
+    }
+    
+    // Require both the turret to be on-target and the flywheels to have reached their setpoint
+    boolean locked = turretLocked && hasSpunUp;
+
+    if (locked) {
+      kicker.Kick(0.85);
+      spindexer.SpinCW(); 
+      leds.RTF();
+    } else {
+      leds.Default();
+      kicker.stop();
+      spindexer.stop();
+    }
+    ```
+  * **UNJAM (`handleUNJAM`)**: Handles game piece blockages. Immediately stops the shooter and kicker, runs the spindexer in reverse (CCW), and triggers the Antijam LED preset.
 * **TurretSubsystem.java**: Manages the rotation of the shooter using a TalonFX setup with a 38.8889 gear ratio. Software limits prevent over-rotation past forward and backward thresholds, and a `MotionMagicVoltage` profile ensures rapid yet smooth sweeps to the target angles computed by the Superstructure.
