@@ -20,4 +20,4 @@
   }
 It then determines the target's time-of-flight based on exit velocity and projects where a game piece will drift, returning a virtualTarget pose, a field-relative Turret Angle, and a calculated effectiveDistance used for RPM lookup.
 
-ShootingTables.java: Employs an InterpolatingDoubleTreeMap acting as an empirical lookup table. It maps the effective distance in meters to expected optimal Flywheel RPMs and Exit Velocities, interpolating values between data points (e.g., matching a 2.5m shot to 8.0 m/s exit velocity at 2400 RPM).
+**ShootingTables.java**: Employs an InterpolatingDoubleTreeMap acting as an empirical lookup table. It maps the effective distance in meters to expected optimal Flywheel RPMs and Exit Velocities, interpolating values between data points (e.g., matching a 2.5m shot to 8.0 m/s exit velocity at 2400 RPM).
