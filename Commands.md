@@ -31,9 +31,9 @@
 
 When the robot settles inside the tight tolerances (0.05m and 2 degrees), both Xbox controllers receive heavy rumble feedback.
 
-* **IntakeDefault.java**: Ensures the intake returns to its LeftFeedPos/RightFeedPos setpoints and the feeder mechanism is stopped to prevent accidental penalties or faults.
+* **IntakeDefault.java**: Ensures the intake returns to its `LeftFeedPos`/`RightFeedPos` setpoints and the feeder mechanism is stopped to prevent accidental penalties or faults.
 
-* **ShakeFeeder.java**: A SequentialCommandGroup that attempts to mechanically clear jammed game elements by oscillating the intake pivot between specialized ShakeUpPos and ShakeDownPos limits iteratively.
+* **ShakeFeeder.java**: A `SequentialCommandGroup` that attempts to mechanically clear jammed game elements by oscillating the intake pivot between specialized `ShakeUpPos` and `ShakeDownPos` limits iteratively.
 
 * **ShootOveride.java**: Designed for manual intervention, this command skips safety state checks in the Superstructure. It tells the shooter to spool up to the target RPM based on the calculated distance while independently activating the Kicker and spinning the Spindexer forward.
 
